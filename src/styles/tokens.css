@@ -1,0 +1,90 @@
+/*
+ * NOEEUM Design System Color Tokens
+ * Single source of truth for all brand, neutral, semantic, and component colors.
+ * Edit values here to update the entire application palette.
+ */
+:root {
+  /* === Raw Brand Palette (HSL components for Tailwind opacity support) === */
+  --palette-primary-orange: 31 87% 54%;     /* #F08C23 */
+  --palette-light-orange: 28 100% 68%;      /* #FFA85B */
+  --palette-soft-orange: 29 100% 74%;       /* #FFB978 */
+  --palette-pale-orange: 31 100% 90%;       /* #FFE6CC */
+
+  --palette-accent-maroon: 327 85% 22%;     /* #66083C */
+  --palette-fresh-green: 65 46% 67%;        /* #CAD183 */
+  --palette-soft-peach: 27 100% 92%;        /* #FFE8D6 */
+
+  --palette-text-primary: 0 0% 12%;         /* #1F1F1F */
+  --palette-text-secondary: 0 0% 42%;       /* #6B6B6B */
+  --palette-dividers: 0 0% 90%;             /* #E5E5E5 */
+  --palette-background: 0 0% 98%;           /* #FAFAFA */
+  --palette-surface: 0 0% 100%;             /* #FFFFFF */
+
+  --palette-success: 83 63% 60%;            /* #A7D957 */
+  --palette-info: 219 100% 78%;             /* #8FB6FF */
+  --palette-error: 0 100% 71%;              /* #FF6B6B */
+
+  /* === Semantic UI Tokens === */
+  --background: var(--palette-background);
+  --foreground: var(--palette-text-primary);
+
+  --card: var(--palette-surface);
+  --card-foreground: var(--palette-text-primary);
+
+  --popover: var(--palette-surface);
+  --popover-foreground: var(--palette-text-primary);
+
+  --primary: var(--palette-primary-orange);
+  --primary-light: var(--palette-light-orange);
+  --primary-soft: var(--palette-soft-orange);
+  --primary-pale: var(--palette-pale-orange);
+  --primary-foreground: var(--palette-text-primary);
+
+  --secondary: var(--palette-fresh-green);
+  --secondary-foreground: var(--palette-text-primary);
+
+  --peach: var(--palette-soft-peach);
+  --peach-foreground: var(--palette-text-primary);
+
+  --accent: var(--palette-accent-maroon);
+  --accent-foreground: var(--palette-background);
+
+  --muted: var(--palette-dividers);
+  --muted-foreground: var(--palette-text-secondary);
+
+  --success: var(--palette-success);
+  --success-foreground: var(--palette-text-primary);
+
+  --info: var(--palette-info);
+  --info-foreground: var(--palette-text-primary);
+
+  --destructive: var(--palette-error);
+  --destructive-foreground: var(--palette-text-primary);
+
+  --border: var(--palette-dividers);
+  --input: var(--palette-dividers);
+  --ring: var(--palette-primary-orange);
+
+  /* === Gradients === */
+  --gradient-primary: linear-gradient(
+    135deg,
+    hsl(var(--primary)),
+    hsl(var(--primary-light))
+  );
+  --gradient-secondary: linear-gradient(
+    135deg,
+    hsl(var(--secondary)),
+    hsl(var(--peach))
+  );
+  --gradient-accent: linear-gradient(
+    135deg,
+    hsl(var(--primary-soft)),
+    hsl(var(--primary-pale))
+  );
+
+  /* === Shadows & Radius === */
+  --radius: 1.5rem;
+  --shadow-soft: 0 10px 40px -12px hsl(var(--accent) / 0.14);
+  --shadow-glow: 0 0 50px hsl(var(--primary) / 0.28);
+  --shadow-card: 0 4px 20px -4px hsl(var(--foreground) / 0.08);
+}
