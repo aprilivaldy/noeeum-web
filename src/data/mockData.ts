@@ -90,7 +90,7 @@ export interface BootcampCourse {
   title: string;
   level: 'Beginner' | 'Intermediate' | 'Expert';
   duration: string;
-  modules: string;
+  lessons: string[];
   progress?: number;
   buttonLabel: string;
   gradientClass: string;
@@ -103,7 +103,16 @@ export const BOOTCAMP_COURSES: BootcampCourse[] = [
     title: 'Dasar Public Speaking',
     level: 'Beginner',
     duration: '2 jam',
-    modules: '8 modul',
+    lessons: [
+      'Perkenalkan diri dalam tiga kalimat.',
+      'Tentukan satu pesan yang ingin diingat pendengar.',
+      'Buka pembicaraan dengan pertanyaan tentang pengalaman pendengar.',
+      'Susun tiga poin pendukung dalam urutan yang mudah diikuti.',
+      'Ucapkan satu kalimat dengan penekanan pada kata yang berbeda.',
+      'Beri jeda setelah setiap gagasan utama saat berbicara.',
+      'Sampaikan penutup yang mengajak pendengar bertindak.',
+      'Gabungkan pembukaan, isi, dan penutup dalam pidato dua menit.',
+    ],
     progress: 60,
     buttonLabel: 'Lanjutkan',
     gradientClass: 'bg-gradient-primary',
@@ -114,7 +123,20 @@ export const BOOTCAMP_COURSES: BootcampCourse[] = [
     title: 'Presentasi Profesional',
     level: 'Intermediate',
     duration: '3 jam',
-    modules: '12 modul',
+    lessons: [
+      'Jelaskan keputusan yang Anda harapkan dari audiens.',
+      'Sebutkan dua kebutuhan audiens yang berkaitan dengan usulan Anda.',
+      'Ringkas usulan Anda dalam satu kalimat.',
+      'Siapkan pembukaan dengan satu masalah konkret.',
+      'Jelaskan satu grafik dengan menyebutkan tren dan dampaknya.',
+      'Gunakan contoh untuk mendukung rekomendasi Anda.',
+      'Hubungkan dua bagian presentasi dengan satu kalimat transisi.',
+      'Jelaskan isi satu slide tanpa membaca teksnya.',
+      'Bandingkan dua pilihan dan jelaskan alasan pilihan Anda.',
+      'Jawab satu pertanyaan kritis tentang usulan Anda.',
+      'Tutup dengan menyebutkan siapa yang perlu melakukan apa.',
+      'Sampaikan presentasi tiga menit dan periksa kejelasan rekomendasinya.',
+    ],
     progress: 30,
     buttonLabel: 'Lanjutkan',
     gradientClass: 'bg-gradient-secondary',
@@ -125,7 +147,23 @@ export const BOOTCAMP_COURSES: BootcampCourse[] = [
     title: 'Teknik Storytelling',
     level: 'Expert',
     duration: '4 jam',
-    modules: '15 modul',
+    lessons: [
+      'Pilih satu pengalaman yang mengubah cara pandang Anda.',
+      'Perkenalkan tokoh utama melalui satu tindakan.',
+      'Gambarkan tempat kejadian dengan dua detail indrawi.',
+      'Jelaskan apa yang diinginkan tokoh utama.',
+      'Perkenalkan hambatan yang menghalangi tokoh.',
+      'Ceritakan akibat jika tokoh gagal.',
+      'Susun tiga peristiwa yang saling berkaitan.',
+      'Ganti satu penjelasan dengan dialog singkat.',
+      'Perlambat tempo sebelum mengungkap keputusan penting.',
+      'Ceritakan titik balik melalui tindakan tokoh.',
+      'Tunjukkan perubahan tokoh pada akhir cerita.',
+      'Hubungkan pengalaman tokoh dengan pengalaman pendengar.',
+      'Pangkas satu detail yang mengalihkan perhatian.',
+      'Latih kalimat terakhir agar menggemakan pembukaan.',
+      'Bawakan cerita lengkap lalu ringkas pesannya dalam satu kalimat.',
+    ],
     buttonLabel: 'Mulai Kursus',
     gradientClass: 'bg-gradient-accent',
   },
