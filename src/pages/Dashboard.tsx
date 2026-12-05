@@ -9,6 +9,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { BottomNav } from '../components/BottomNav';
+import { SmartPlanner } from '../components/SmartPlanner';
+import { MOCK_PRACTICE_PLAN } from '../data/smartPlanner';
 import { DAILY_TIPS, WEEKLY_SKILLS } from '../data/mockData';
 
 const TOPIC_SHORTCUTS = [
@@ -83,6 +85,8 @@ export default function Dashboard() {
             </button>
           </div>
         </section>
+
+        <SmartPlanner plan={MOCK_PRACTICE_PLAN} />
 
         <section>
           <h2 className="flex items-center gap-2 text-lg font-bold text-foreground mb-4">
