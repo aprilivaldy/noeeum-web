@@ -95,8 +95,8 @@ Open the local URL displayed in your terminal.
 - [x] Initial color system
 - [x] GitHub repository setup
 - [x] Production build verification
-- [ ] Frontend refinement
-- [ ] Smart Planner implementation
+- [x] Frontend refinement
+- [x] Smart Planner implementation
 - [ ] Backend integration
 - [ ] Google Authentication
 - [ ] Audio recording and processing
