@@ -6,24 +6,25 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-Build_Tool-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-Styling-06B6D4?logo=tailwindcss&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Backend-3ECF8E?logo=supabase&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-In_Development-F18B27)
 
 ## About
 
-NOEEUM is an AI-powered public speaking coach designed to help users prepare for important moments through personalized practice, speaking simulations, actionable feedback, and progress tracking.
+NOEEUM is an AI-powered public speaking coach web application designed to help users prepare for important moments through personalized practice, speaking simulations, actionable feedback, and progress tracking.
 
 Our mission is to help people communicate more effectively and confidently through accessible, personalized speaking practice.
 
 ## Core Features
 
-- **Authentication** — Sign in using a Google account.
-- **Personalized Onboarding** — Identify speaking goals, upcoming events, and individual challenges.
-- **Smart Planner** — Personalized preparation schedules based on upcoming events.
-- **Speaking Simulation** — Practice answering questions through voice recordings.
-- **AI Speech Analysis** — Evaluate speaking performance and answer quality.
-- **Personalized Feedback** — Receive actionable suggestions for improvement.
-- **Progress Tracking** — Monitor speaking performance and practice history.
-- **User Profile** — Manage account information and preferences.
+- **Authentication** — Sign in with Google OAuth or email and password, including password reset and protected routes.
+- **Personalized Onboarding Quiz** — 4-step setup capturing speaking goals, experience level, challenges, and optional initial event schedule.
+- **Smart Planner** — Create, edit, and delete upcoming speaking events with customizable practice sessions that auto-complete after practicing.
+- **Speaking Simulation** — Practice with live browser microphone recording or upload existing audio recordings (MP3, M4A, WAV, OGG, WEBM up to 15 MB).
+- **AI Speech Analysis & Synced Transcript** — Server-side Gemini audio analysis generating verbatim Indonesian transcripts (preserving filler words like `"ee"` / `"umm"`), clickable synced subtitles, WPM, speaking scores, strengths, and suggestions.
+- **Progress Tracking & Practice History** — Real weekly score chart, skill averages, daily streak, achievements, audio replay, and full recording controls (edit title/transcript, download audio, delete audio-only, or delete session).
+- **Bootcamp Courses** — Structured speaking modules with progress synced to Supabase.
+- **Privacy & Data Controls (UU PDP)** — Recording consent notice, Privacy Policy & Terms pages, JSON data export, bulk recording wipe, and permanent account deletion.
 
 ## Technology Stack
 
@@ -33,10 +34,11 @@ Our mission is to help people communicate more effectively and confidently throu
 | Language | TypeScript |
 | Build Tool | Vite |
 | Styling | Tailwind CSS |
-| Backend (planned) | Supabase |
-| Database (planned) | PostgreSQL |
-| Authentication (planned) | Supabase Auth |
-| AI Analysis (planned) | Speech-to-Text & LLM API |
+| Backend & Database | Supabase (PostgreSQL + Row Level Security) |
+| Storage & Serverless | Supabase Storage + Supabase Edge Functions (Deno) |
+| Authentication | Supabase Auth (Google OAuth + Email/Password) |
+| AI Speech Analysis | Google Gemini API (via Supabase Edge Function) |
+| Hosting | Netlify |
 | Version Control | GitHub |
 
 ## Getting Started
@@ -46,6 +48,8 @@ Our mission is to help people communicate more effectively and confidently throu
 - Node.js
 - npm
 - Git
+- A Supabase project (with Google OAuth & Storage configured)
+- A Google Gemini API key (stored as a Supabase Edge Function secret)
 
 ### Installation
 
@@ -61,11 +65,26 @@ Install dependencies:
 
     npm ci
 
+### Environment Setup
+
+1. Copy `.env.example` to `.env.local`:
+
+       cp .env.example .env.local
+
+2. Fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from **Supabase Dashboard → Project Settings → Data API / API Keys**. Never commit `.env.local` or secret keys.
+3. In **Supabase SQL Editor**, run the migrations in order:
+   - `supabase/migrations/0001_initial_schema.sql`
+   - `supabase/migrations/0002_privacy_and_recording_controls.sql`
+4. In **Supabase Edge Functions**:
+   - Add the `GEMINI_API_KEY` secret under **Edge Functions → Secrets**.
+   - Deploy `supabase/functions/analyze-speech/index.ts` as `analyze-speech`.
+   - Deploy `supabase/functions/delete-account/index.ts` as `delete-account`.
+
 Start the development server:
 
     npm run dev
 
-Open the local URL displayed in your terminal.
+Open the local URL displayed in your terminal (`http://localhost:5173`).
 
 ### Production Build
 
@@ -74,14 +93,26 @@ Open the local URL displayed in your terminal.
 ## Project Structure
 
     noeeum-web/
+    ├── public/
+    │   └── _redirects
     ├── src/
     │   ├── components/
+    │   ├── contexts/
     │   ├── data/
+    │   ├── lib/
     │   ├── pages/
     │   ├── styles/
     │   ├── App.tsx
     │   ├── index.css
-    │   └── main.tsx
+    │   ├── main.tsx
+    │   └── vite-env.d.ts
+    ├── supabase/
+    │   ├── functions/
+    │   │   ├── analyze-speech/
+    │   │   └── delete-account/
+    │   └── migrations/
+    ├── .env.example
+    ├── netlify.toml
     ├── package.json
     ├── package-lock.json
     ├── tailwind.config.ts
@@ -97,14 +128,12 @@ Open the local URL displayed in your terminal.
 - [x] Production build verification
 - [x] Frontend refinement
 - [x] Smart Planner implementation
-- [ ] Backend integration
-- [ ] Google Authentication
-- [ ] Audio recording and processing
-- [ ] AI analysis and personalized feedback
+- [x] Backend integration
+- [x] Google Authentication
+- [x] Audio recording and processing
+- [x] AI analysis and personalized feedback
 - [ ] User acceptance testing
 - [ ] MVP deployment
-
-The current version is a frontend prototype using mock data. Backend services and AI-powered features are under development.
 
 ## Development Team
 

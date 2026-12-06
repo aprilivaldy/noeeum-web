@@ -57,12 +57,105 @@ export interface TopicCategory {
   icon: 'graduation-cap' | 'briefcase' | 'sparkles';
 }
 
+export interface PracticeTopic {
+  id: string;
+  categoryId: string;
+  categoryLabel: string;
+  title: string;
+  prompt: string;
+  durationHint: string;
+}
+
+export const PRACTICE_TOPICS: PracticeTopic[] = [
+  {
+    id: 'presentasi-diri',
+    categoryId: 'interview',
+    categoryLabel: 'Interview',
+    title: 'Presentasi Diri',
+    prompt:
+      'Perkenalkan diri Anda dalam 2-3 menit. Ceritakan tentang latar belakang, minat, dan tujuan karier Anda.',
+    durationHint: '2–3 menit',
+  },
+  {
+    id: 'pengalaman-organisasi',
+    categoryId: 'interview',
+    categoryLabel: 'Interview',
+    title: 'Pengalaman Organisasi & Tim',
+    prompt:
+      'Ceritakan satu tantangan terbesar saat bekerja dalam tim dan bagaimana peran Anda menyelesaikannya.',
+    durationHint: '2–3 menit',
+  },
+  {
+    id: 'kelebihan-kekurangan',
+    categoryId: 'interview',
+    categoryLabel: 'Interview',
+    title: 'Kelebihan & Area Pengembangan',
+    prompt:
+      'Jelaskan dua kekuatan utama Anda yang relevan dengan posisi incaran serta satu kebiasaan yang sedang Anda perbaiki.',
+    durationHint: '2 menit',
+  },
+  {
+    id: 'pembukaan-presentasi',
+    categoryId: 'presentasi-kuliah',
+    categoryLabel: 'Presentasi Kuliah',
+    title: 'Pembukaan Presentasi Riset',
+    prompt:
+      'Buka presentasi tugas akhir atau proyek kuliah Anda dengan latar belakang masalah yang menarik perhatian audiens.',
+    durationHint: '2–3 menit',
+  },
+  {
+    id: 'jelaskan-data',
+    categoryId: 'presentasi-kuliah',
+    categoryLabel: 'Presentasi Kuliah',
+    title: 'Menjelaskan Temuan & Data',
+    prompt:
+      'Ringkas hasil utama dari studi kasus atau eksperimen Anda menggunakan bahasa yang jelas tanpa membaca slide.',
+    durationHint: '3 menit',
+  },
+  {
+    id: 'sesi-tanya-jawab',
+    categoryId: 'presentasi-kuliah',
+    categoryLabel: 'Presentasi Kuliah',
+    title: 'Menjawab Pertanyaan Kritis Dosen',
+    prompt:
+      'Tanggapi pertanyaan tentang batasan metode proyek Anda secara tenang, terstruktur, dan berbasis bukti.',
+    durationHint: '2 menit',
+  },
+  {
+    id: 'cerita-mengubah-pandangan',
+    categoryId: 'pidato-inspiratif',
+    categoryLabel: 'Pidato Inspiratif',
+    title: 'Pengalaman yang Mengubah Cara Pandang',
+    prompt:
+      'Bagikan satu pengalaman pribadi yang mengubah cara Anda melihat kegagalan, lalu tutup dengan pesan untuk pendengar.',
+    durationHint: '3 menit',
+  },
+  {
+    id: 'ajakan-aksi-komunitas',
+    categoryId: 'pidato-inspiratif',
+    categoryLabel: 'Pidato Inspiratif',
+    title: 'Ajakan Aksi untuk Komunitas',
+    prompt:
+      'Sampaikan pidato singkat yang mengajak audiens memulai satu perubahan kecil yang berdampak bagi lingkungan sekitar.',
+    durationHint: '2–3 menit',
+  },
+  {
+    id: 'pesan-perpisahan',
+    categoryId: 'pidato-inspiratif',
+    categoryLabel: 'Pidato Inspiratif',
+    title: 'Pidato Apresiasi & Penutup Acara',
+    prompt:
+      'Sampaikan ucapan terima kasih dan refleksi singkat untuk menutup sebuah acara dengan kesan hangat dan berkesan.',
+    durationHint: '2 menit',
+  },
+];
+
 export const TOPIC_CATEGORIES: TopicCategory[] = [
   {
     id: 'presentasi-kuliah',
     title: 'Presentasi Kuliah',
     description: 'Latihan untuk tugas presentasi akademik',
-    countLabel: '12 topik tersedia',
+    countLabel: '3 topik siap latihan',
     iconBgClass: 'bg-primary',
     icon: 'graduation-cap',
   },
@@ -70,7 +163,7 @@ export const TOPIC_CATEGORIES: TopicCategory[] = [
     id: 'interview',
     title: 'Interview',
     description: 'Persiapan wawancara kerja dan tips',
-    countLabel: '8 topik tersedia',
+    countLabel: '3 topik siap latihan',
     iconBgClass: 'bg-secondary',
     icon: 'briefcase',
   },
@@ -78,7 +171,7 @@ export const TOPIC_CATEGORIES: TopicCategory[] = [
     id: 'pidato-inspiratif',
     title: 'Pidato Inspiratif',
     description: 'Berlatih menyampaikan pesan inspiratif',
-    countLabel: '15 topik tersedia',
+    countLabel: '3 topik siap latihan',
     iconBgClass: 'bg-accent',
     icon: 'sparkles',
   },
