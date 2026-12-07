@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+  type FormEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -11,16 +12,24 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Circle,
+  Eye,
+  EyeOff,
+  ListChecks,
   Mic,
+  PenLine,
+  Plus,
   RotateCcw,
   Shuffle,
   Sparkles,
   Square,
   Upload,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppShell } from '../components/AppShell';
 import { BrandLogo } from '../components/BrandLogo';
+import { LiveAudioWaveform } from '../components/LiveAudioWaveform';
 import {
   SyncedTranscript,
   type TranscriptSegment,
@@ -61,7 +70,15 @@ interface AnalysisResult {
 const MAX_DURATION_SECONDS = 180;
 const MIN_DURATION_SECONDS = 3;
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const MAX_CUE_POINTS = 8;
 const RECORDING_CONSENT_KEY = 'noeeum.recordingConsent.v1';
+const CUE_POINTS_STORAGE_KEY = 'noeeum.cuePoints.v1';
+
+const DEFAULT_OUTLINE_POINTS = [
+  'Pembukaan: sapa audiens & perkenalkan topik utama',
+  'Isi utama: sampaikan 2–3 poin penting beserta contoh nyata',
+  'Penutup: rangkum pesan inti & tutup dengan percaya diri',
+];
 
 function readSavedConsent(): boolean {
   try {
@@ -69,6 +86,24 @@ function readSavedConsent(): boolean {
   } catch {
     return false;
   }
+}
+
+function readSavedCuePoints(): string[] {
+  try {
+    const raw = localStorage.getItem(CUE_POINTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .slice(0, MAX_CUE_POINTS);
+    }
+  } catch {
+    // Ignore storage read errors.
+  }
+  return [];
 }
 
 const ALLOWED_UPLOAD_MIMES = new Set([
@@ -228,6 +263,22 @@ export default function Practice() {
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [durationKnown, setDurationKnown] = useState(true);
   const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
+
+  // Custom topic mode ("Topik Sendiri")
+  const [isCustomTopicOpen, setIsCustomTopicOpen] = useState(false);
+  const [customTopicActive, setCustomTopicActive] = useState(false);
+  const [customTitleInput, setCustomTitleInput] = useState('');
+  const [customPromptInput, setCustomPromptInput] = useState('');
+
+  // On-screen cue cards ("Catatan Poin")
+  const [cueCardsOpen, setCueCardsOpen] = useState(false);
+  const [cuePoints, setCuePoints] = useState<string[]>(() =>
+    readSavedCuePoints()
+  );
+  const [newCuePoint, setNewCuePoint] = useState('');
+  const [showCueWhileRecording, setShowCueWhileRecording] = useState(true);
+  const [checkedCueIndices, setCheckedCueIndices] = useState<number[]>([]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -246,6 +297,18 @@ export default function Practice() {
       : null;
 
   const activePrompt = useMemo(() => {
+    if (customTopicActive && customTitleInput.trim()) {
+      return {
+        id: 'custom',
+        categoryLabel: 'Topik Sendiri',
+        title: customTitleInput.trim(),
+        prompt:
+          customPromptInput.trim() ||
+          'Sampaikan topik Anda dengan pembukaan yang menarik, isi yang terstruktur, dan penutup yang meyakinkan.',
+        durationHint: 'Bebas · maks. 3 menit',
+      };
+    }
+
     const customTitle = searchParams.get('judul');
     const customPrompt = searchParams.get('prompt');
     const customCategory = searchParams.get('kategoriLabel');
@@ -278,13 +341,20 @@ export default function Practice() {
     }
 
     return PRACTICE_TOPICS[0];
-  }, [searchParams, randomTopic]);
+  }, [
+    searchParams,
+    randomTopic,
+    customTopicActive,
+    customTitleInput,
+    customPromptInput,
+  ]);
 
   const stopMediaTracks = useCallback(() => {
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach((track) => track.stop());
       mediaStreamRef.current = null;
     }
+    setLiveStream(null);
   }, []);
 
   const clearAudioPreview = useCallback(() => {
@@ -361,6 +431,7 @@ export default function Practice() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaStreamRef.current = stream;
+      setLiveStream(stream);
       chunksRef.current = [];
       isCancellingRef.current = false;
 
@@ -422,6 +493,7 @@ export default function Practice() {
       setAudioSource('recorded');
       setUploadedFileName(null);
       setDurationKnown(true);
+      setCheckedCueIndices([]);
       recorder.start(250);
       setStage('recording');
     } catch (err) {
@@ -701,9 +773,71 @@ export default function Practice() {
 
   const handleShuffle = () => {
     handleReset();
+    setCustomTopicActive(false);
+    setIsCustomTopicOpen(false);
     const next = pickRandomTopic(activePrompt.id);
     setRandomTopic(next);
     setSearchParams({ topik: next.id });
+  };
+
+  const persistCuePoints = (nextPoints: string[]) => {
+    setCuePoints(nextPoints);
+    try {
+      if (nextPoints.length === 0) {
+        localStorage.removeItem(CUE_POINTS_STORAGE_KEY);
+      } else {
+        localStorage.setItem(
+          CUE_POINTS_STORAGE_KEY,
+          JSON.stringify(nextPoints)
+        );
+      }
+    } catch {
+      // Ignore storage write errors.
+    }
+  };
+
+  const handleApplyCustomTopic = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!customTitleInput.trim()) {
+      toast.error('Masukkan judul topik latihan Anda.');
+      return;
+    }
+    setCustomTopicActive(true);
+    setIsCustomTopicOpen(false);
+    toast.success('Topik sendiri diterapkan!');
+  };
+
+  const handleClearCustomTopic = () => {
+    setCustomTopicActive(false);
+    setIsCustomTopicOpen(false);
+    toast.info('Kembali menggunakan topik bawaan.');
+  };
+
+  const handleAddCuePoint = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = newCuePoint.trim();
+    if (!trimmed) return;
+    if (cuePoints.length >= MAX_CUE_POINTS) {
+      toast.info(`Maksimal ${MAX_CUE_POINTS} poin agar tetap mudah dibaca.`);
+      return;
+    }
+    persistCuePoints([...cuePoints, trimmed]);
+    setNewCuePoint('');
+  };
+
+  const handleRemoveCuePoint = (indexToRemove: number) => {
+    persistCuePoints(cuePoints.filter((_, idx) => idx !== indexToRemove));
+    setCheckedCueIndices((prev) =>
+      prev
+        .filter((idx) => idx !== indexToRemove)
+        .map((idx) => (idx > indexToRemove ? idx - 1 : idx))
+    );
+  };
+
+  const handleToggleCueChecked = (idx: number) => {
+    setCheckedCueIndices((prev) =>
+      prev.includes(idx) ? prev.filter((item) => item !== idx) : [...prev, idx]
+    );
   };
 
   const handleConsentToggle = (checked: boolean) => {
@@ -751,10 +885,23 @@ export default function Practice() {
             <span>Kembali</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={stage === 'recording' || stage === 'analyzing'}
+              onClick={() => setIsCustomTopicOpen((prev) => !prev)}
+              className={`btn-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${
+                customTopicActive || isCustomTopicOpen
+                  ? 'bg-peach border-primary text-accent'
+                  : 'bg-card border-border text-foreground hover:border-primary-soft'
+              }`}
+            >
+              <PenLine className="w-3.5 h-3.5" />
+              <span>{customTopicActive ? 'Edit Topik Sendiri' : 'Topik Sendiri'}</span>
+            </button>
             <Link
               to="/topics"
-              className="px-4 py-2 rounded-full bg-card border border-border text-xs font-semibold text-foreground hover:border-primary-soft transition-colors"
+              className="btn-press px-4 py-2 rounded-full bg-card border border-border text-xs font-semibold text-foreground hover:border-primary-soft"
             >
               Pilih Topik Lain
             </Link>
@@ -762,7 +909,7 @@ export default function Practice() {
               type="button"
               disabled={stage === 'recording' || stage === 'analyzing'}
               onClick={handleShuffle}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary-pale text-accent text-xs font-semibold hover:bg-primary-soft/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary-pale text-accent text-xs font-semibold hover:bg-primary-soft/50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Shuffle className="w-3.5 h-3.5" />
               <span>Acak Topik</span>
@@ -781,6 +928,198 @@ export default function Practice() {
             {activePrompt.prompt}
           </p>
         </section>
+
+        {isCustomTopicOpen &&
+          stage !== 'recording' &&
+          stage !== 'analyzing' && (
+            <form
+              onSubmit={handleApplyCustomTopic}
+              className="bg-card rounded-[1.5rem] p-5 sm:p-6 border-2 border-primary shadow-soft space-y-4 animate-fade-in"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
+                  <PenLine className="w-4 h-4 text-accent" />
+                  <span>Atur Topik Latihan Sendiri</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setIsCustomTopicOpen(false)}
+                  aria-label="Tutup form topik sendiri"
+                  className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <label className="block text-xs font-semibold text-foreground">
+                Judul Topik / Presentasi
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={customTitleInput}
+                  onChange={(e) => setCustomTitleInput(e.target.value)}
+                  placeholder="Contoh: Sidang Proposal Skripsi — Bab 1 atau Perkenalan Interview"
+                  className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </label>
+
+              <label className="block text-xs font-semibold text-foreground">
+                Konteks / Instruksi untuk AI (opsional)
+                <textarea
+                  rows={2}
+                  maxLength={400}
+                  value={customPromptInput}
+                  onChange={(e) => setCustomPromptInput(e.target.value)}
+                  placeholder="Contoh: Audiens adalah dosen penguji; fokus jelaskan latar belakang masalah dan tujuan penelitian secara runtut."
+                  className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-normal leading-relaxed focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  className="btn-press px-5 py-2 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-light"
+                >
+                  Terapkan Topik
+                </button>
+                {customTopicActive && (
+                  <button
+                    type="button"
+                    onClick={handleClearCustomTopic}
+                    className="btn-press px-4 py-2 rounded-full bg-background border border-border text-xs font-semibold text-foreground hover:bg-peach/40"
+                  >
+                    Gunakan Topik Bawaan
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+
+        {(stage === 'idle' || stage === 'review') && (
+          <section className="bg-card rounded-[1.5rem] p-4 sm:p-5 border border-border shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-expanded={cueCardsOpen}
+                onClick={() => setCueCardsOpen((prev) => !prev)}
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-foreground hover:text-accent transition-colors"
+              >
+                <ListChecks className="w-4 h-4 text-accent" />
+                <span>
+                  Catatan Poin / Cue Card ({cuePoints.length})
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCueCardsOpen((prev) => !prev)}
+                className="text-xs font-semibold text-accent hover:underline"
+              >
+                {cueCardsOpen ? 'Sembunyikan' : 'Atur Poin'}
+              </button>
+            </div>
+
+            {!cueCardsOpen && cuePoints.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {cuePoints.length} poin pengingat siap ditampilkan di layar saat
+                Anda merekam.
+              </p>
+            )}
+
+            {cueCardsOpen && (
+              <div className="space-y-3 pt-2 border-t border-border animate-fade-in">
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Tulis poin singkat agar Anda tetap ingat alur bicara saat
+                  merekam tanpa perlu membaca naskah penuh.
+                </p>
+
+                <form
+                  onSubmit={handleAddCuePoint}
+                  className="flex flex-col sm:flex-row gap-2"
+                >
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={newCuePoint}
+                    onChange={(e) => setNewCuePoint(e.target.value)}
+                    placeholder="Tambah poin pengingat, mis. Pembukaan & perkenalan..."
+                    className="flex-1 rounded-xl border border-border bg-background px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                  <button
+                    type="submit"
+                    disabled={
+                      !newCuePoint.trim() || cuePoints.length >= MAX_CUE_POINTS
+                    }
+                    className="btn-press inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary-light disabled:opacity-50"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Tambah</span>
+                  </button>
+                </form>
+
+                {cuePoints.length === 0 ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background border border-border px-3.5 py-2.5 text-xs text-muted-foreground">
+                    <span>Belum ada catatan poin.</span>
+                    <button
+                      type="button"
+                      onClick={() => persistCuePoints(DEFAULT_OUTLINE_POINTS)}
+                      className="font-semibold text-accent hover:underline"
+                    >
+                      + Isi kerangka 3 poin
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <ol className="space-y-1.5">
+                      {cuePoints.map((point, idx) => (
+                        <li
+                          key={`${point}-${idx}`}
+                          className="flex items-start justify-between gap-2 rounded-xl bg-background border border-border px-3 py-2 text-xs sm:text-sm text-foreground"
+                        >
+                          <span className="flex items-start gap-2 min-w-0">
+                            <span className="w-5 h-5 rounded-full bg-primary-pale text-accent font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                              {idx + 1}
+                            </span>
+                            <span className="leading-snug">{point}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCuePoint(idx)}
+                            aria-label={`Hapus poin ${idx + 1}`}
+                            className="p-1 text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                      <label className="inline-flex items-center gap-2 text-foreground cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showCueWhileRecording}
+                          onChange={(e) =>
+                            setShowCueWhileRecording(e.target.checked)
+                          }
+                          className="w-4 h-4 accent-primary"
+                        />
+                        <span>Tampilkan di layar saat merekam</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => persistCuePoints([])}
+                        className="text-muted-foreground hover:text-destructive font-medium"
+                      >
+                        Hapus semua
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        )}
 
         {stage === 'idle' && (
           <section className="bg-card rounded-[2rem] p-8 sm:p-12 border border-border shadow-sm flex flex-col items-center justify-center text-center animate-scale-in">
@@ -874,35 +1213,83 @@ export default function Practice() {
         )}
 
         {stage === 'recording' && (
-          <section className="bg-card rounded-[2rem] p-8 sm:p-12 border border-border shadow-sm flex flex-col items-center justify-center text-center">
-            <div className="relative flex items-center justify-center mb-6">
-              <div className="absolute w-52 h-52 rounded-full border-2 border-primary/30 animate-ping" />
-              <div className="absolute w-44 h-44 rounded-full border-2 border-primary/40 animate-ping [animation-delay:0.4s]" />
-              <div className="relative w-40 h-40 rounded-full bg-primary shadow-glow flex items-center justify-center">
-                <div className="w-28 h-28 rounded-full bg-card flex items-center justify-center shadow-sm">
-                  <Mic className="w-12 h-12 text-accent" />
+          <section className="bg-card rounded-[2rem] p-6 sm:p-10 border border-border shadow-sm flex flex-col items-center justify-center text-center animate-scale-in">
+            {cuePoints.length > 0 && (
+              <div className="w-full mb-6 rounded-2xl bg-peach/70 border border-primary-soft/70 p-4 text-left space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
+                    <ListChecks className="w-4 h-4" />
+                    <span>
+                      Catatan Poin Anda ({checkedCueIndices.length}/
+                      {cuePoints.length})
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowCueWhileRecording((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+                  >
+                    {showCueWhileRecording ? (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>Sembunyikan</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Tampilkan</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {showCueWhileRecording && (
+                  <ul className="space-y-1.5">
+                    {cuePoints.map((point, idx) => {
+                      const isDone = checkedCueIndices.includes(idx);
+                      return (
+                        <li key={`${point}-${idx}`}>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCueChecked(idx)}
+                            className={`w-full text-left flex items-start gap-2.5 rounded-xl px-3 py-2 text-xs sm:text-sm transition-colors ${
+                              isDone
+                                ? 'bg-card/50 text-muted-foreground line-through'
+                                : 'bg-card text-foreground font-medium shadow-sm hover:bg-primary-pale/50'
+                            }`}
+                          >
+                            {isDone ? (
+                              <CheckCircle2 className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                            ) : (
+                              <Circle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                            )}
+                            <span className="leading-snug">{point}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <div className="relative flex items-center justify-center mb-5">
+              <div className="absolute w-48 h-48 rounded-full border-2 border-primary/30 animate-ping" />
+              <div className="absolute w-40 h-40 rounded-full border-2 border-primary/40 animate-ping [animation-delay:0.4s]" />
+              <div className="relative w-36 h-36 rounded-full bg-primary shadow-glow flex items-center justify-center">
+                <div className="w-24 h-24 rounded-full bg-card flex items-center justify-center shadow-sm">
+                  <Mic className="w-11 h-11 text-accent" />
                 </div>
               </div>
             </div>
 
-            <p className="text-4xl font-bold text-foreground tabular-nums mb-2">
+            <p className="text-4xl font-bold text-foreground tabular-nums mb-1">
               {formattedTime}
             </p>
 
-            <div className="flex items-center justify-center gap-1.5 h-8 mb-3" aria-hidden="true">
-              {[0, 120, 240, 140, 60, 200, 100].map((delay, idx) => (
-                <span
-                  key={idx}
-                  className="w-1.5 rounded-full bg-primary animate-wave-bar"
-                  style={{
-                    height: idx % 2 === 0 ? '26px' : '18px',
-                    animationDelay: `${delay}ms`,
-                  }}
-                />
-              ))}
-            </div>
+            <LiveAudioWaveform stream={liveStream} />
 
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground mt-1 mb-7">
               <span className="w-2.5 h-2.5 rounded-full bg-destructive animate-pulse" />
               <span>Sedang merekam... (maks. 3:00)</span>
             </div>
