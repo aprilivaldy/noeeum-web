@@ -139,8 +139,7 @@ Open the local URL displayed in your terminal (`http://localhost:5173`).
 
 | Developer | Responsibility |
 |---|---|
-| Aldy — @aprilivaldy | UI/UX & Frontend Development |
-| Alden — @Aldemor7 | Backend & AI Integration |
+| Alden — @Aldemor7 | FULL STACK |
 
 ## Development Workflow
 
